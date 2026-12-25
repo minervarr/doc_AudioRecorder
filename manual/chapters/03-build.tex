@@ -1,0 +1,23 @@
+% SPDX-License-Identifier: AGPL-3.0-or-later
+\chapter{Building, Testing and Changes}
+\section{Building from Source}
+\begin{verbatim}
+git submodule update --init --recursive
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j6
+\end{verbatim}
+The shader compiler \texttt{slangc} must be installed. The script \texttt{scripts/linux/build.sh --packages} builds the Arch package into \texttt{dist/linux}. Android uses \texttt{sh gradlew assembleDebug}.
+
+\section{Tests}
+The tests are plain \texttt{assert} programs and are built in Debug mode only; \texttt{ctest} runs them: \texttt{flac\_roundtrip\_test}, \texttt{align\_test}, \texttt{multi\_test} (best format choice, channel labels, peak meter) and \texttt{multi\_session\_test} (the multi-device session without hardware: nothing starts, the failure is attributed to the missing device, the session name is made safe and no file is left on disk). None of them needs a USB device.
+
+\section{Changes of 2026-12-19}
+\begin{itemize}
+  \item The archived App\_shell submodule was removed; the application now uses \texttt{app\_shell/} of \texttt{vk\_canvas}.
+  \item \texttt{vk\_canvas} moved from 72c82fb1 to 959e32f8. \texttt{vulkan\_font\_engine} (c7e514a4) was added as its own submodule.
+  \item Text moved from the MSDF font to the Sharp \texttt{RasterFont} through \texttt{TextCanvas}; the old \texttt{Canvas} constructor with a font argument and \texttt{initMsdf} were removed.
+  \item The shader lists were updated: the composite, tiling and coverage shaders now come from \texttt{vk\_canvas}, and only \texttt{msdf\_*} come from the font engine.
+  \item The main loop uses \texttt{FrameScheduler} and \texttt{takeFrameRequest()}; the former dirty flag was removed.
+  \item The font is now read through the host data reader by its path next to the executable.
+  \item New test \texttt{multi\_session\_test}; the tests are now registered with \texttt{ctest}.
+\end{itemize}

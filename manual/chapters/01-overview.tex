@@ -1,0 +1,18 @@
+% SPDX-License-Identifier: AGPL-3.0-or-later
+\chapter{Overview and Installation}
+\section{What Audio Recorder Is}
+Audio Recorder records sound from USB audio interfaces, microphones and converters on Linux and Android. It talks to the device directly through libusb and does not pass the sound through the system mixer, so the file receives exactly the samples the device sent. The program writes FLAC files \parencite{rfc9639} in the highest format the device offers (sample rate, bit depth and number of channels). When two or more interfaces are connected, one button records all of them at the same time, one file per device, and a small text file next to the recordings states when each file began and how much each clock drifted. The USB audio class definition \parencite{uac2} is the source of the formats the program can read from a device.
+
+A recording is called bit-exact only when the program reports zero lost bytes and zero bad packets for it. If anything was lost the screen says so in amber.
+
+\section{Installing on Linux from the Package}
+The Arch package \texttt{audio-recorder} contains everything: the program, its fonts, its shaders and the rule that lets a normal user open USB audio devices. Nothing has to be compiled by the person who installs it.
+\begin{enumerate}
+  \item Install the package: \texttt{pacman -U audio-recorder-0.1.0-1-x86\_64.pkg.tar.zst}.
+  \item Unplug the audio interface and plug it in again once, so that the new device rule applies to it.
+  \item Open \emph{Audio Recorder} from the application menu.
+\end{enumerate}
+Recordings are saved in the folder \texttt{Music/Recordings} of the home directory. Settings are kept in the hidden folder \texttt{.audio\_recorder} of the home directory.
+
+\section{Installing on Android}
+The build produces one APK per processor type (arm64-v8a and x86\_64). The application asks for the microphone, notification and audio-file permissions it needs and asks for permission to open each USB device when it is plugged in.

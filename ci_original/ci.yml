@@ -1,0 +1,27 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    # Engine + hardware-free tests. The GUI needs Vulkan, Wayland and slangc and
+    # is built locally with scripts/linux/build.sh.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libasound2-dev
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DRECORDER_BUILD_APP=OFF
+      - name: Build
+        run: cmake --build build --target flac_roundtrip_test multi_test align_test
+      - name: Test
+        run: |
+          build/flac_roundtrip_test
+          build/multi_test
+          build/align_test

@@ -1,0 +1,242 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\newcommand{\fp}[1]{\texttt{#1}}
+\newcommand{\done}{\textcolor{green!50!black}{\textbf{[done]}}}
+\newcommand{\todo}{\textcolor{orange!80!black}{\textbf{[todo]}}}
+\newcommand{\wip}{\textcolor{red!70!black}{\textbf{[in progress]}}}
+
+\title{Audio Recorder --- Roadmap\\\large Android + Linux build, Matrix Player-style scripts and packaging}
+\date{2026-12-09}
+
+\begin{document}
+\maketitle
+
+\section{Goal}
+Build and ship Audio Recorder the way Matrix Player is built and shipped:
+\begin{itemize}[nosep]
+  \item \textbf{Android}: \fp{scripts/android/build.sh} wrapping Gradle, with release
+        signing that reads its credentials from outside the repository.
+  \item \textbf{Linux (PC)}: a native desktop build with the same backend order as Matrix Player.
+        \textbf{USB direct} through libusb is bit-perfect and comes first, then \textbf{JACK2}
+        (real jack2, never pipewire-jack), then \textbf{ALSA \texttt{hw:}}.
+        \fp{scripts/linux/build.sh} gets the same flags as Matrix Player's, plus an Arch
+        package under \fp{packaging/arch/}.
+  \item Done means both targets build from a clean tree, and the Linux app runs from
+        the build directory and from the installed package.
+\end{itemize}
+
+\section{Current state of the working tree}
+\textbf{Both targets build} (updated 2026-12-09). Android assembles and the Linux
+app builds, starts and draws a window; the Linux tests pass. Everything is committed
+locally and nothing has been pushed. Not verified: a real capture on Linux (the
+attached interface is root-only until the udev rule is installed), the installed
+\fp{makepkg} package, and any Android device run. Recording itself, multi-device
+included, has only been exercised through the hardware-free tests.
+
+\section{Phase 1 --- Engine and session core \done}
+\begin{enumerate}[nosep]
+  \item \done\ \textbf{Pre-existing Android build break fixed.} The compute shaders
+        \texttt{tiling}/\texttt{coverage} failed with \texttt{E38007 no stage specified}.
+        \fp{app/src/main/cpp/CMakeLists.txt} now uses
+        \texttt{vce\_compile\_slang\_stage(... compute ...)}, as Matrix Player does.
+        \texttt{slangc} is found with \texttt{find\_program} and is no longer forced to one path.
+  \item \done\ \textbf{FLAC encoder bug (engine submodule).} \texttt{FlacEncoder::encode()}
+        always read its input as int16, so every 24- and 32-bit USB recording was corrupt.
+        It now reads \texttt{subslotBytes}/\texttt{bitDepth}: samples are left-aligned and
+        converted without rounding, and 16-bit output is unchanged.
+        \fp{audioengine/backends/flac/flac\_encoder.\{h,cpp\}}, \textbf{uncommitted in the submodule}.
+  \item \done\ \textbf{USB capture enumeration (engine submodule).}
+        \texttt{enumerateUsbAudioDevices(bool capture=false)}. Before this change it only
+        listed devices with an OUT endpoint, so a USB microphone or ADC never appeared.
+        Uncommitted in the submodule.
+  \item \done\ \fp{session.\{cc,hh\}} moved from \fp{app/src/main/cpp/} to \fp{core/},
+        and the Android CMake was updated to match.
+  \item \done\ \textbf{Session backend layer} (\fp{core/session.cc}):
+        \begin{itemize}[nosep]
+          \item \texttt{rec::Backend \{Usb, Phone, Jack, Alsa\}} and \texttt{rec::Route}.
+          \item \texttt{makeSource}/\texttt{makeSink} factories (AAudio, \texttt{JackSource}/\texttt{JackSink},
+                \texttt{AlsaSource}/\texttt{AlsaSink}), behind \texttt{RECORDER\_HAVE\_JACK}/\texttt{\_ALSA}.
+          \item PCM converter (left-aligned int $\leftrightarrow$ float32, rounding, channel map, gain).
+                Unity gain with the same format is an exact passthrough.
+          \item JACK float32 capture is stored as 24-bit FLAC, and \texttt{Stats::inFloat} reports it.
+          \item Monitoring for non-USB inputs goes through a sink. It stays \emph{off} on a rate
+                mismatch instead of resampling.
+          \item Playback through JACK or ALSA refuses when the rate differs, with a clear
+                \texttt{rec::lastError()}.
+          \item \texttt{openUsbVidPid()} for the desktop, \texttt{probeDurationMs()}, and
+                \texttt{backendName()}.
+          \item \texttt{closeUsb()} no longer stops a JACK or ALSA recording.
+          \item Desktop logging goes to stderr, where the host's log file collects it.
+        \end{itemize}
+\end{enumerate}
+
+\section{Phase 2 --- Platform seam \done}
+\begin{enumerate}[nosep]
+  \item \done\ \fp{gui/plat.hh}: \texttt{plat::Input} (key, label, detail, route, rates/bits/channels,
+        monitorable), plus \texttt{secondaryInputs()}, \texttt{attachUsb()},
+        \texttt{fallbackOutput()}/\texttt{fallbackOutputLabel()} and \texttt{plugHint()}.
+        \texttt{setApp} is now Android-only.
+  \item \todo\ \fp{platform/android/bridge.cc}:
+        \begin{itemize}[nosep]
+          \item \texttt{attachUsb(name)}: Java \texttt{open} $\rightarrow$ fd $\rightarrow$ \texttt{rec::openUsb(fd)}.
+                If that fails, call \texttt{closeUsb()}.
+          \item \texttt{secondaryInputs()}: a single \texttt{"phone"} entry with rates \{44100, 48000\}, 16-bit,
+                1/2 ch, and the detail ``Voice-recognition source \textperiodcentered\ platform DSP may apply''.
+          \item \texttt{fallbackOutput()} = \texttt{Phone}, labelled ``Phone speaker''.
+                \texttt{plugHint()} = ``Plug in a USB audio device''.
+        \end{itemize}
+  \item \todo\ \fp{platform/linux/bridge.cc} (new):
+        \begin{itemize}[nosep]
+          \item USB: \texttt{enumerateUsbAudioDevices(true)}, \texttt{name} = \texttt{"vvvv:pppp"},
+                and \texttt{permission=true}, because a udev rule grants access.
+                A watcher thread polls \fp{/sys/bus/usb/devices} cheaply. When the list
+                changes, it re-enumerates and then calls \texttt{rec\_ui::onUsbSignal()} and
+                \texttt{host->postAppEvent(1)}. The \texttt{fresh} flag comes from diffing
+                consecutive snapshots.
+          \item \texttt{attachUsb}: parse VID:PID and call \texttt{rec::openUsbVidPid}.
+          \item Inputs: JACK, probed by opening a short-lived client on the watcher thread
+                and caching the server rate and capture port count; then each entry from
+                \texttt{AlsaSource::enumerateCaptureDevices()}.
+          \item \texttt{fallbackOutput()}: JACK when a server is running, otherwise ALSA
+                \texttt{default}, labelled honestly as going through the system mixer.
+          \item Permissions, foreground service and \texttt{bind}: no-ops.
+                \texttt{cacheDir} = \fp{\$XDG\_CACHE\_HOME/audio-recorder}.
+          \item \texttt{publishRecording}: move the file to \fp{\$XDG\_MUSIC\_DIR} (falling back to
+                \fp{\textasciitilde{}/Music}) under \fp{Recordings/}, and return a \texttt{file://} URI.
+          \item \texttt{queryRecordings}: list that directory, using \texttt{rec::probeDurationMs}.
+                \texttt{openUri}: \texttt{open()} the path.
+        \end{itemize}
+  \item \todo\ \fp{gui/recorder\_view.cc}:
+        \begin{itemize}[nosep]
+          \item \texttt{openDev}: use \texttt{plat::attachUsb}.
+          \item Replace \texttt{phone}/\texttt{kPhone} with one row per \texttt{plat::Input}
+                (hit ids \texttt{kInputBase + i}). Each input keeps its own profile key, and
+                takes its rate, bit and channel lists from the input.
+          \item \texttt{startRecord(..., route, plat::fallbackOutput())}.
+          \item Allow monitoring for non-USB inputs when \texttt{monitorable}.
+          \item \texttt{play(fd, playUsb ? Usb : fallback, fallback, vol)}.
+          \item The route button reads \texttt{fallbackOutputLabel()} instead of ``Phone speaker''.
+          \item The device card shows the input's \texttt{detail}, and errors use \texttt{rec::lastError()}.
+          \item The REC line names the backend and shows ``float32$\rightarrow$24'' for JACK.
+          \item Keep the existing Android behaviour exactly.
+        \end{itemize}
+  \item \todo\ \fp{platform/linux/linux\_main.cc}:
+        \texttt{app\_shell\_main()} $\rightarrow$ \texttt{RecorderView::create(make\_host())}, then \texttt{run()}.
+  \item \todo\ Rebuild Android: \texttt{ANDROID\_HOME=\$HOME/Android/Sdk sh gradlew assembleDebug}.
+        The APK must contain \texttt{assets/shaders/*.spv}, \texttt{assets/fonts/cmu.ttf} and
+        \texttt{lib/arm64-v8a/librecorder\_core.so}.
+\end{enumerate}
+
+\section{Phase 3 --- Linux desktop build \done}
+\begin{enumerate}[nosep]
+  \item Add a root \fp{CMakeLists.txt} for the desktop only; Android keeps its own CMake. It:
+        \begin{itemize}[nosep]
+          \item copies the \texttt{AUDIO\_RECORDER\_ARCH\_LEVEL} block from \texttt{MATRIX\_ARCH\_LEVEL};
+          \item adds \texttt{audioengine} (decoders ON, tools OFF in Release),
+                \fp{framework/vk\_canvas/core}, \fp{framework/vk\_canvas/platform/linux}
+                and \fp{framework/app\_shell} (\texttt{APP\_SHELL\_APP\_NAME=audio\_recorder},
+                \texttt{APP\_ID=audio-recorder}, \texttt{STATE\_HOME} from an option);
+          \item compiles the shaders into \fp{build/assets/shaders}, with a
+                \texttt{copy\_shader\_assets} target next to the exe, as in Matrix Player;
+          \item copies the CMU font to \fp{fonts/cmu.ttf} next to the exe;
+          \item copies \fp{ui\_min\_text\_size.gen.h} from \fp{platform/android/}, or generates it;
+          \item builds the executable \texttt{audio\_recorder} from \fp{core/session.cc},
+                \fp{gui/recorder\_view.cc}, \fp{platform/linux/*.cc} and
+                \fp{framework/vk\_canvas/platform/linux/wayland\_platform.cc}, linking
+                \texttt{app\_shell}, \texttt{app\_shell\_wayland}, \texttt{vk\_canvas\_core},
+                \texttt{vk\_canvas\_wayland}, \texttt{ae\_usb}, \texttt{ae\_flac},
+                \texttt{ae\_alsa}, \texttt{ae\_jack} and Threads;
+          \item defines \texttt{RECORDER\_HAVE\_\{FLAC,ALSA,JACK\}} only when those targets exist;
+          \item adds \texttt{install()} rules for \fp{/opt/audio-recorder}, the
+                \texttt{.desktop} file, the icon and the udev rule.
+        \end{itemize}
+  \item \fp{scripts/linux/70-audio-recorder-usb.rules}: \texttt{uaccess} on USB audio-class
+        devices, copied from Matrix Player's rule.
+  \item Check: \texttt{ldd build/linux/audio\_recorder | grep jack} must resolve to jack2's
+        \texttt{libjack.so.0}, never pipewire.
+\end{enumerate}
+
+\section{Phase 4 --- Scripts \wip}
+\begin{enumerate}[nosep]
+  \item \fp{scripts/linux/build.sh}, ported from Matrix Player:
+        \begin{itemize}[nosep]
+          \item an interactive arch prompt, then a Release/Debug prompt;
+          \item the flags \texttt{--release}, \texttt{--debug}, \texttt{--share} (universal, v3, v4
+                and zen4 tarballs in \fp{dist/linux/}), \texttt{--packages} (makepkg, requiring a
+                clean, pushed tree; the hint says \texttt{git\_wrapper}) and \texttt{--clean};
+          \item slangc probing.
+        \end{itemize}
+        Drop Matrix-only steps such as the \texttt{dsp\_null\_test} gate and the AB-test tool.
+  \item \fp{scripts/android/build.sh}:
+        \begin{itemize}[nosep]
+          \item a Debug/Release prompt, plus the flags \texttt{--debug}, \texttt{--release},
+                \texttt{--clean} and \texttt{--install};
+          \item if \texttt{ANDROID\_HOME} is unset, probe \fp{\textasciitilde{}/Android/Sdk} (or source its \fp{env.sh});
+          \item run \texttt{sh gradlew} (the wrapper has no exec bit);
+          \item check the APK contents with \texttt{unzip -l};
+          \item copy the APKs to \fp{dist/android/};
+          \item with \texttt{--install}, run \texttt{adb install -r} for the device's ABI.
+        \end{itemize}
+\end{enumerate}
+
+\section{Phase 5 --- Packaging \wip}
+\begin{itemize}[nosep]
+  \item \fp{packaging/arch/}:
+        \begin{itemize}[nosep]
+          \item \texttt{PKGBUILD} (package \texttt{audio-recorder}): builds the pushed commit and its
+                submodules in the four microarch variants, and installs the binary, assets, udev
+                rule, \texttt{.desktop} file and icon;
+          \item \texttt{audio-recorder.desktop};
+          \item \texttt{audio-recorder.svg};
+          \item \texttt{audio-recorder.install}: \texttt{udevadm control --reload} plus a trigger;
+          \item \fp{.gitignore} and \fp{README}.
+        \end{itemize}
+\end{itemize}
+
+\section{Phase 6 --- Signing \done}
+\begin{itemize}[nosep]
+  \item Remove the hardcoded \texttt{bruno.jks} passwords from \fp{app/build.gradle}.
+        Read \fp{keystore.properties} (gitignored), or the environment variables
+        \texttt{AR\_KEYSTORE}, \texttt{AR\_KEYSTORE\_PASSWORD}, \texttt{AR\_KEY\_ALIAS} and
+        \texttt{AR\_KEY\_PASSWORD}. Sign only when they are present.
+  \item Add \fp{keystore.properties.example}, and add \fp{dist/} and
+        \fp{keystore.properties} to \fp{.gitignore}.
+  \item \textbf{The old password is in git history; rotate it if the repository is public.}
+\end{itemize}
+
+\section{Phase 7 --- Docs and verification \wip}
+\begin{itemize}[nosep]
+  \item \fp{docs/building.tex} (not rendered) and the CLAUDE.md build section.
+        CLAUDE.md is also stale: it says recordings are WAV (they are FLAC) and mentions
+        \texttt{:audioengine} Gradle steps that no longer exist.
+  \item Clean builds: \texttt{scripts/linux/build.sh --clean --release} and \texttt{--debug},
+        and \texttt{scripts/android/build.sh --clean --debug}.
+  \item Linux runtime checks:
+        \begin{itemize}[nosep]
+          \item the window draws on Wayland;
+          \item a USB interface is the default choice, and recording it produces a FLAC in
+                \fp{\textasciitilde{}/Music/Recordings} that plays back;
+          \item with \texttt{jackd} running, JACK recording and monitoring work;
+          \item an ALSA \texttt{hw:} device records;
+          \item the package installs with \texttt{pacman -U} and launches from the menu.
+        \end{itemize}
+  \item Android: a 24-bit USB recording now decodes correctly (this validates the encoder fix).
+\end{itemize}
+
+\section{Loose ends}
+\begin{itemize}[nosep]
+  \item The \texttt{audioengine} submodule changes (FLAC encoder, capture enumeration) need
+        to be committed and pushed in the submodule, then the parent's pointer bumped
+        (\texttt{git\_wrapper push} pushes submodules first). They also affect Matrix Player
+        if it pulls this engine revision; both changes are backward compatible.
+  \item \fp{app/src/main/cpp/jni\_bridge.cc} is dead code: nothing compiles it and no
+        \texttt{NativeAudio.java} exists. Delete it, or leave it.
+  \item No resampler on the JACK and ALSA play/monitor paths, by design. A file whose rate
+        differs from the JACK server's rate is refused with a message rather than altered.
+\end{itemize}
+
+\end{document}

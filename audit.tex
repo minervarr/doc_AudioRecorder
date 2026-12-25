@@ -1,0 +1,180 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{hyperref}
+\newcommand{\file}[1]{\texttt{#1}}
+
+\title{Audio Recorder: Contrasting Audit against Matrix Player\\
+\large Path to multi-interface, bit-perfect, time-aligned USB recording on Linux and Android}
+\author{Audit generated 2026-12-09}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Goal and method}
+The target is a recorder that captures from several USB audio interfaces at the
+same time, directly over USB (no \texttt{AudioRecord}, no ALSA/PipeWire mixing),
+at the highest native format each interface offers, with no conversion, on
+Linux and Android. Recordings must play back in sync, and every track must be
+labelled with its device and channel.
+
+Matrix Player (\file{/home/nerio/code/minervarr/Matrix\_Player}) was used as the
+reference for build scripts, packaging and engine integration. All findings come
+from read-only inspection; nothing was built or run. Line numbers refer to the
+tree as of this audit and include uncommitted changes.
+
+\section{State of the tree}
+\subsection{It does not compile}
+\file{gui/plat.hh} was migrated to the new interface (\texttt{attachUsb},
+\texttt{secondaryInputs}, \texttt{fallbackOutput}, \texttt{Route}), but the
+callers were not:
+\begin{itemize}[nosep]
+  \item \file{gui/recorder\_view.cc:303} calls \texttt{plat::openUsb}; \file{:309} calls \texttt{rec::openUsb(fd)} directly.
+  \item \file{gui/recorder\_view.cc:480} calls \texttt{rec::startRecord} with a trailing \texttt{bool}; the new signature takes two \texttt{Route} arguments.
+  \item \file{gui/recorder\_view.cc:526} calls \texttt{rec::play(fd, usb, vol)}; the new signature takes \texttt{(fd, Route, Route, vol)}.
+  \item \file{platform/android/bridge.cc:195} still defines \texttt{openUsb} and lacks the new functions, so linking fails.
+\end{itemize}
+
+\subsection{Uncommitted and unpushed work}
+\begin{itemize}[nosep]
+  \item \file{core/} and \file{docs/} are untracked; \file{app/src/main/cpp/session.\{cc,hh\}} are deleted (moved to \file{core/}).
+  \item The \file{audioengine} working tree has local edits to \file{backends/usb/usb\_audio.\{h,cpp\}} (capture-aware \texttt{enumerateUsbAudioDevices}) and \file{backends/flac/flac\_encoder.\{h,cpp\}} (16/24/32-bit input). Both apps pin engine commit \texttt{9bf388d}, which does not contain these edits. A fresh clone of this repository cannot build the recorder.
+\end{itemize}
+
+\subsection{Linux port has not started}
+There is no root \file{CMakeLists.txt}, no \file{platform/linux/}, no \file{scripts/}, no \file{packaging/}, no udev rule and no CI. The upstream pieces it needs do exist: \file{framework/app\_shell} (Wayland host), \file{framework/vk\_canvas}, and the engine's \texttt{ae\_alsa}, \texttt{ae\_jack} and libusb backends. \file{core/session.cc} already has \texttt{RECORDER\_HAVE\_ALSA/JACK} branches.
+
+\subsection{CLAUDE.md is stale}
+\begin{longtable}{p{0.40\linewidth}p{0.52\linewidth}}
+\toprule
+Claim in \file{CLAUDE.md} & Reality \\
+\midrule
+Lines 13, 15, 172, 175: recordings are WAV & Recording is FLAC only; there is no WAV writer. \\
+Lines 44--53: uncomment \texttt{include ':audioengine'} & The engine is a C++ submodule, never a Gradle module (contradicts line 17). \\
+Line 100: signing none & \file{app/build.gradle:24--31} hardcodes a keystore and its passwords. \\
+Lines 98, 220: view binding enabled & Not configured; the UI is native. \\
+Lines 59--89: layout with \texttt{MainActivity}, \texttt{activity\_main.xml} & Neither exists; \file{core/}, \file{gui/}, \file{platform/}, \file{framework/} and \file{docs/} are missing from the tree. \\
+Lines 72, 93: minSdk 24 & minSdk is 26. \\
+Lines 102--153: engine is a Java module, output only & The engine is C++ and already has the capture path. \\
+Lines 7, 147--153: Windows path to Matrix Player & Sibling lives at \file{/home/nerio/code/minervarr/Matrix\_Player}. \\
+Permissions table & Omits \texttt{POST\_NOTIFICATIONS}. \\
+Nothing & No mention of the Linux port, \file{plat.hh}, app\_shell, vk\_canvas or the slangc shader build. \\
+\bottomrule
+\end{longtable}
+
+\section{Gaps against the goal}
+Ranked by impact on the goal.
+
+\subsection{G1. Single device only (blocking)}
+\file{core/session.cc:347--348} holds one function-local static \texttt{Session} with one \texttt{UsbAudioDriver}, one recorder thread and one encoder. \texttt{startRecord} refuses when a recording is running (\file{:892}); \texttt{openUsb} refuses while recording or playing (\file{:807}, \file{:819}).
+
+The engine itself is closer to ready: each \texttt{UsbAudioDriver} owns its libusb context (\texttt{libusb\_init} in \texttt{open}), its own event thread, transfer arrays and capture ring, and I found no mutable process-global state in it. One global side effect needs checking: \texttt{open(int fd)} sets \texttt{LIBUSB\_OPTION\_NO\_DEVICE\_DISCOVERY} on the default context (\file{usb\_audio.cpp:175}). The work is therefore mostly in the app: a set of per-device recorders sharing a session clock.
+
+\subsection{G2. Device identity}
+On Linux, \file{usb\_audio.cpp:219} opens with \texttt{libusb\_open\_device\_with\_vid\_pid}, which returns the first match. Two identical interfaces cannot be addressed separately. Enumeration returns only \{vid, pid, name\} and opens each device to read the product string, which risks disturbing a device that is already streaming. Android is unaffected (it opens by file descriptor).
+
+\subsection{G3. Sample loss is silent, so ``bit-perfect'' is unprovable}
+In the capture callback, the ring write result is ignored:
+\file{usb\_audio.cpp:2557} \texttt{if (capRingBuffer) capRingBuffer->write(src, len);}.
+\texttt{RingBuffer::write} truncates silently when full. Bad iso packets are only tallied into a log line every 1000 transfers, and a circuit breaker trips after 5000 consecutive bad transfers. There is no overrun counter, no frames-versus-clock check, nothing in the session statistics or UI. Compare \texttt{JackSource} and \texttt{AlsaSource}, which count overruns but whose counts the session never surfaces.
+
+\subsection{G4. No cross-device synchronisation}
+There are no timestamps and no drift measurement. Independent interface clocks differ by tens of ppm; at 20~ppm and 48~kHz that is roughly one sample per second, or about 70~ms of misalignment after one hour. Without shared-clock hardware, free-running streams cannot stay sample-aligned and also stay unresampled, so alignment has to be recorded as metadata (see Section~\ref{sec:design}).
+
+\subsection{G5. ``Best'' format is chosen per axis}
+\texttt{applyBest} (\file{gui/recorder\_view.cc:277}) takes the highest rate, highest bit depth and channel count independently, from three separate lists. A device may offer 384~kHz only at 16-bit; the combination requested may not exist. The engine's \texttt{getCaptureFormatTuples()} returns real (rate, channels, bits) tuples but is unused. \texttt{configureCapture} then silently falls back through three match passes, so the granted format can differ from what the UI showed.
+
+\subsection{G6. Descriptor and clock discovery}
+\begin{itemize}[nosep]
+  \item UAC2 rate ranges are expanded only to a fixed standard list (44.1~k--768~k); step sizes and non-standard rates are lost. If \texttt{GET\_RANGE} fails, a hard-coded list of rates the device may not support is used.
+  \item \texttt{bmFormats} PCM/PCM8/IEEE\_FLOAT bits and UAC1 \texttt{wFormatTag} are not interpreted; a float or 8-bit alt would be labelled as integer PCM.
+  \item Only the active configuration is parsed; UAC3 is not handled; DSD capture is excluded.
+  \item Clock validity and sample-rate readback mismatch are logged but recording proceeds (\texttt{setSampleRateUAC2} returns true regardless). Clock selector units are not parsed.
+\end{itemize}
+
+\subsection{G7. Non-USB sources are not native}
+JACK float32 is rounded to 24-bit (\file{core/session.cc:122--126}); the Android microphone is fixed 16-bit AAudio. Both fall outside the ``direct USB, no conversion'' goal and should be labelled as such in the UI.
+
+\subsection{G8. No capture controls or metering}
+Feature-unit handling targets playback volume (prefers a unit fed from the USB-streaming terminal). There is no capture gain, mute or input selection, and the selector unit is defined but never driven. The UI has no level meters.
+
+\subsection{G9. Hygiene and security}
+\begin{itemize}[nosep]
+  \item \file{app/build.gradle:24--31} contains the \texttt{bruno.jks} store and key passwords in plaintext, and the secret is in git history. Treat it as compromised: move credentials to an uncommitted \file{keystore.properties} and rotate the key.
+  \item Dead or stray files: \file{app/src/main/cpp/jni\_bridge.cc} (not in the CMake list), \file{app/src/main/assets/models/*.onnx} (DfNet, unused), \file{adb} (0 bytes), \file{compile\_commands.json} (copied from an unrelated project), \file{logcat.bat}.
+  \item \file{RecorderService.java} builds its receiver via \texttt{new RecorderService().usbReceiver}, instantiating a Service just to obtain a field.
+  \item \texttt{ae::Recorder::captureLoop} assumes a blocking \texttt{read}; the USB source is non-blocking, so using it would busy-spin. The app avoids this with its own loop, but the trap remains in the engine.
+\end{itemize}
+
+\section{What is already sound}
+\begin{itemize}[nosep]
+  \item The USB capture path returns the device's wire bytes without conversion (interleaved little-endian, left-justified in the subslot).
+  \item UAC1 and UAC2 capture parsing and isochronous IN transfers work, with a rate probe and a stuck-ADC recovery.
+  \item Android obtains each device file descriptor through \texttt{UsbManager} and wraps it with \texttt{libusb\_wrap\_sys\_device}, which is more than Matrix Player does (it relays through the separate AOAS app).
+  \item The FLAC encoder, once committed, preserves 16/24/32-bit samples.
+\end{itemize}
+
+\section{Contrast with Matrix Player}
+\begin{longtable}{p{0.22\linewidth}p{0.36\linewidth}p{0.34\linewidth}}
+\toprule
+Area & Matrix Player & Audio Recorder \\
+\midrule
+Linux build & \file{scripts/linux/build.sh} (Release/Debug, \texttt{--share}, \texttt{--packages}); root CMake with Ninja & None \\
+Android build & \file{android/} Gradle, NDK pin, ABI splits, \texttt{merge*Assets} depends on \texttt{buildCMake*} & Gradle and NDK present; keep the same hook \\
+Packaging & \file{packaging/arch/} (PKGBUILD, desktop file, install script), Inno Setup for Windows & None \\
+udev & \file{70-matrix-player-usb.rules}, \texttt{TAG+="uaccess"} & None; required for direct USB on Linux \\
+USB open & VID:PID on Linux, \texttt{open(fd)} unused on Android & VID:PID on Linux (to be replaced), fd on Android \\
+Tests & Debug-only plain \texttt{assert()} executables; \texttt{dsp\_null\_test} gates audio-path changes & None in the app \\
+CI & None & None \\
+Docs & Per-submodule \file{CLAUDE.md}, \file{docs/} specs & Stale root \file{CLAUDE.md}, one roadmap \\
+Signing & Plaintext passwords committed (do not copy) & Same defect, copied \\
+\bottomrule
+\end{longtable}
+Do not copy from Matrix Player: its committed keystore and passwords, its stale \texttt{framework/app\_shell} references, and its habit of committing logs and binaries at the repository root.
+
+\section{Design decisions}\label{sec:design}
+\subsection{Storage: one native FLAC per device, aligned by metadata}
+Each interface is written bit-exact at its own rate and bit depth. Nothing is resampled or mixed during capture. For each stream the recorder stores the monotonic-clock time of the first packet and periodic anchors (frames received, host time). From these, a mixdown or playback step computes the start offset in samples and the drift in ppm, and applies correction at playback or export. The files on disk are never altered.
+
+If the interfaces share an external word clock, measured drift is about zero and no correction is needed. This is the only way to have both exact bit-perfection and exact real-time alignment; free-running clocks cannot give both.
+
+\subsection{Channel labels}
+USB Audio Class numbers channels from 1; by the specification, channel~1 is Front Left and channel~2 is Front Right. UAC2 also provides a \texttt{bmChannelConfig} spatial-location bitmap and optional channel-name strings. Many pro interfaces only expose ``Input~1\ldots N'' with no left/right meaning, so labels fall back to numbers when the interface declares no spatial mask.
+
+Labels travel in FLAC Vorbis comments: \texttt{DEVICE}, \texttt{DEVICE\_SERIAL}, \texttt{USB\_PATH}, \texttt{CHANNEL\_1}\ldots\texttt{CHANNEL\_n}, \texttt{WAVEFORMATEXTENSIBLE\_CHANNEL\_MASK}, \texttt{SESSION\_ID}, \texttt{START\_TIME\_NS}, \texttt{DRIFT\_PPM}, \texttt{LOSS\_FRAMES}. FLAC holds at most 8 channels per file, so an interface with more inputs is split into files of channels 1--8, 9--16 and so on, sharing one \texttt{SESSION\_ID}.
+
+\subsection{Container}
+FLAC only: lossless, tagged, no 4~GB limit. Open item: confirm libFLAC accepts 32-bit samples and rates above 192~kHz; these are outside the streamable subset, so the encoder needs \texttt{set\_streamable\_subset(false)}. A WAV/RF64 writer is deferred.
+
+\section{Roadmap}
+\begin{description}[style=nextline]
+\item[Phase 0: make the tree honest]
+  Commit and push the engine changes (submodule first, then parent) and commit \file{core/} and \file{docs/}. Finish the \file{plat.hh} migration in \file{gui/recorder\_view.cc} and \file{platform/android/bridge.cc}. Rewrite \file{CLAUDE.md}. Move signing credentials to an uncommitted \file{keystore.properties} with a committed \file{keystore.properties.example}, and rotate the key. Delete dead files and ignore \file{adb}, \file{compile\_commands.json}, \file{logcat.bat}.
+\item[Phase 1: loss detection and truthful format]
+  Atomic overrun counter in the capture callback and per-packet error counters, exposed through the driver and session statistics. Frames-versus-host-clock check. Replace \texttt{applyBest} with a ranking over \texttt{getCaptureFormatTuples()}; expose the granted format and fail loudly on mismatch. Treat an invalid clock or readback mismatch as an error or visible warning. Honour UAC2 range steps; read PCM/float format bits and \texttt{wFormatTag}. Tests: synthetic ring overrun, and a record-decode-compare null test at 16/24/32-bit.
+\item[Phase 2: multi-device session]
+  Replace the singleton with a set of per-device recorders (driver, thread, encoder, file) started on one session clock. Open by stable identity (bus/port path plus serial) and enumerate without opening. Report claim or submit failures per device and warn when the set may exceed one host controller. Write the sync metadata and tags. UI: per-device rows with format, labels, loss counters and meters.
+\item[Phase 3: Linux port]
+  Root CMake, \file{platform/linux/\{bridge.cc,linux\_main.cc\}}, \file{scripts/linux/build.sh}, udev rule, \file{packaging/arch/}, app\_shell Wayland target. Detach \texttt{snd-usb-audio} during capture and reattach on stop (the interface disappears from PipeWire meanwhile); document this. Real-time scheduling for event threads where permitted.
+\item[Phase 4: Android multi-device]
+  One \texttt{UsbDeviceConnection} and fd per device in \texttt{RecorderService}; per-device permission flow; attach and detach during a session. Test through a powered hub; the phone's single port limits total bandwidth.
+\item[Phase 5: capture controls]
+  Capture gain and mute, selector units, clock-selector support, optional WAV/RF64, and an export tool that applies offset and drift.
+\item[Phase 6: CI and tests]
+  Linux Release and Debug-test jobs and an Android assemble job; plain-assert tests for loss counters, format ranking, metadata and alignment.
+\end{description}
+
+\section{Risks}
+\begin{itemize}[nosep]
+  \item Exact real-time alignment of free-running clocks cannot coexist with bit-perfect capture; it needs a shared word clock or post-hoc correction.
+  \item USB bandwidth is shared per host controller. The driver always requests the maximum packet size, so the reserved bandwidth is each alt's worst case. A phone has one port.
+  \item On Linux, capturing directly detaches the kernel driver, so the interface is unavailable to other applications during recording.
+  \item Identical-model interfaces cannot be told apart until Phase~2.
+\end{itemize}
+
+\end{document}

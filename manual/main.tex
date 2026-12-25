@@ -1,0 +1,36 @@
+% SPDX-License-Identifier: AGPL-3.0-or-later
+\DocumentMetadata{lang=en, pdfstandard=ua-2, tagging=on}
+\documentclass[mode=long,lang=en]{apa7x}
+\addbibresource{refs.bib}
+
+% Preamble: title page data. The class prints it with \maketitle.
+% Title: Title Case, bold, on the title page.
+\title{Audio Recorder: User and Developer Manual}
+% Author(s): one \author per person.
+\author{Nava}
+% Affiliation: department and institution.
+\affiliation{Minervarr}
+% Kind of document: free text (Doctoral Dissertation, Master's Thesis, Technical Manual...).
+\documenttype{Technical Manual}
+% Any extra line for the title page: submission statement, degree, committee...
+\submissionnote{Version 0.1.0}
+\duedate{2026-12-19}
+% Abstract: optional in student papers, required in manuscripts.
+
+\begin{document}
+\maketitle
+% Front matter, in this order: dedication, acknowledgments, abstract, contents and lists.
+\begin{abstract}
+Audio Recorder records USB audio interfaces bit-exactly to FLAC on Linux and Android, from one interface or several at once. This manual explains what the program does, how to install it from the package, how it is built, how its screen is drawn on demand, and what changed on 2026-12-19 when it moved to the refactored framework.
+\end{abstract}
+\tableofcontents
+
+% One file per chapter, in chapters/. \include starts each chapter on a new page.
+\include{chapters/01-overview}
+\include{chapters/02-architecture}
+\include{chapters/03-build}
+
+% The reference list, built by biber from refs.bib. 
+\printreferences
+
+\end{document}

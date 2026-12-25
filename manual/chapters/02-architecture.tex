@@ -1,0 +1,16 @@
+% SPDX-License-Identifier: AGPL-3.0-or-later
+\chapter{Architecture}
+\section{Layers}
+\begin{itemize}
+  \item \texttt{audioengine/} is a submodule (the audio engine): libusb capture for USB Audio Class 1 and 2, FLAC encoding, and the ALSA, JACK and AAudio back ends.
+  \item \texttt{core/} holds the session logic with no operating system or drawing code: \texttt{session} (one device, monitor and playback), \texttt{multi} (several devices at once), \texttt{align} (offline alignment of a multi-device session) and \texttt{meter} (peak level).
+  \item \texttt{gui/} is the screen (\texttt{recorder\_view.cc}). It reaches the system only through the seam \texttt{plat.hh}.
+  \item \texttt{platform/linux/} and \texttt{platform/android/} implement that seam.
+  \item \texttt{framework/} holds three submodules: \texttt{vk\_canvas} (the drawing framework, which also contains the application shell in its \texttt{app\_shell/} directory), \texttt{vulkan\_font\_engine} (the font engine) and nothing else. The standalone App\_shell repository is archived and is no longer used.
+\end{itemize}
+
+\section{Text}
+The screen uses the Sharp text path: a \texttt{RasterFont} loaded from \texttt{fonts/cmu.ttf} (next to the executable on Linux, an APK asset on Android) through the host data reader, wrapped in \texttt{VfeAssets}. One size is baked at start; any other size or glyph is baked by \texttt{draw()} itself and shown on the next frame. Text calls go through \texttt{TextCanvas::of(canvas)}. CMake finds the font engine through \texttt{FONT\_ENGINE\_DIR}, and the targets linked are \texttt{vk\_canvas\_engine} and \texttt{vk\_canvas\_text}.
+
+\section{Frames on Demand}
+The program draws only when something asked for a frame: input, a resize or expose, an event from a capture thread, or the 250 ms timer that runs only while a recording or a playback is active (it refreshes the elapsed time and the level bars). A text bake schedules exactly one more frame. When the program is idle the event loop blocks without a timeout and the processor and graphics card do nothing. A measurement on 2026-12-19 on Linux showed zero processor ticks in three seconds of idle running.
