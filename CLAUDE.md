@@ -4,7 +4,7 @@
 - `src_linux_AudioRecorder` and `src_android_AudioRecorder` are platform repos that CONTAIN `src_AudioRecorder` as a submodule (inverted from before; `platform/android` and `platform/linux` no longer exist). Linux: `CMakeLists.txt`, `scripts/build.sh`, `bridge.cc`, `linux_main.cc`, `glue/` (Wayland working copy). Android: Gradle project (`app/`, `build.gradle`, `gradlew`...), NDK `app/src/main/cpp/`, `bridge.cc`, `android_main.cc`, `glue/` (Android working copy), `RecorderService.java`.
 - `test_AudioRecorder`: tests, `tools/` and `packaging/arch` (PKGBUILD now builds from `src_linux_AudioRecorder`), udev rule.
 - Variables for consumers (Clipforge): `RECORDER_FONT_FILE`, `RECORDER_MIN_TEXT_SIZE_HEADER`, `RECORDER_SLANGC_CMAKE`.
-- Linux app: `git clone --recurse-submodules src_linux_AudioRecorder`, then `scripts/build.sh` (needs siblings `src_VkCanvasLbLaw`, `src_VulkanFontEngine`).
+- Linux app: `git clone --recurse-submodules src_linux_AudioRecorder`, then `scripts/build.sh` (the canvas `src_VkCanvasLbLaw` with nested `src_VulkanFontEngine` is a submodule of the platform repo).
 
 ---
 
@@ -17,7 +17,7 @@ below still uses the OLD paths of the monolith `audio_recorder`; translate them 
 |----------------------------------------------|--------------|
 | `CMakeLists.txt`, `core/`, `gui/`, `platform/`, `app/`, `cmake/`, `gradle*`, `settings.gradle`, `build.gradle`, `packaging/`, `scripts/`, `tools/` (session_align, multi_capture), `keystore.properties.example` | `src_AudioRecorder/` (same relative paths) |
 | `audioengine/` (submodule `audio_engine`)    | `src_AudioRecorder/audioengine/` (same path), now a submodule of `https://github.com/minervarr/src_AudioEngine` |
-| `framework/`, shared libraries `../Vk_Canvas_Lb_LAW`, `../vulkan_font_engine`, `../vk_compute` | siblings `../src_VkCanvasLbLaw`, `../src_VulkanFontEngine`, `../src_VkCompute` (CMake variables `VK_CANVAS_DIR`, `FONT_ENGINE_DIR`, `VKC_DIR` still override) |
+| `framework/`, shared libraries `../Vk_Canvas_Lb_LAW`, `../vulkan_font_engine`, `../vk_compute` | submodule `src_VkCanvasLbLaw` (nested `src_VulkanFontEngine`) of each platform repo (CMake variables `VK_CANVAS_DIR`, `FONT_ENGINE_DIR` still override) |
 | `tests/` (flac_roundtrip_test, align_test, multi_test, multi_session_test) | `test_AudioRecorder/tests/` |
 | `CMakeLists.txt` test block (Debug only)     | `test_AudioRecorder/CMakeLists.txt` (builds everything and registers the 4 tests) |
 | `docs/*.tex`, `docs/manual/`                 | `doc_AudioRecorder/` (`audit.tex`, `roadmap.tex`, `manual/`) |
