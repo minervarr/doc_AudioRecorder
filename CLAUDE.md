@@ -1,3 +1,13 @@
+# CURRENT LAYOUT (2026-12-26, supersedes the table below where they differ)
+
+- `src_AudioRecorder` = ESSENTIAL code only (see its `ESSENCE.tex`): `src/` (was `core/`: session, multi, align), `gui/` (shared view, plat seam, `ui_min_text_size.gen.h`), `assets/fonts/cmu_serif_roman.ttf`, `cmake/RecorderSlangc.cmake`, submodule `src_AudioEngine` (was `audioengine`). It builds `recorder_core` standalone; `recorder_gui` appears when a platform repo sets `RECORDER_GUI_LINK_LIBS`.
+- `src_linux_AudioRecorder` and `src_android_AudioRecorder` are platform repos that CONTAIN `src_AudioRecorder` as a submodule (inverted from before; `platform/android` and `platform/linux` no longer exist). Linux: `CMakeLists.txt`, `scripts/build.sh`, `bridge.cc`, `linux_main.cc`, `glue/` (Wayland working copy). Android: Gradle project (`app/`, `build.gradle`, `gradlew`...), NDK `app/src/main/cpp/`, `bridge.cc`, `android_main.cc`, `glue/` (Android working copy), `RecorderService.java`.
+- `test_AudioRecorder`: tests, `tools/` and `packaging/arch` (PKGBUILD now builds from `src_linux_AudioRecorder`), udev rule.
+- Variables for consumers (Clipforge): `RECORDER_FONT_FILE`, `RECORDER_MIN_TEXT_SIZE_HEADER`, `RECORDER_SLANGC_CMAKE`.
+- Linux app: `git clone --recurse-submodules src_linux_AudioRecorder`, then `scripts/build.sh` (needs siblings `src_VkCanvasLbLaw`, `src_VulkanFontEngine`).
+
+---
+
 # SPLIT LAYOUT (read first)
 
 This project was split into three independent repositories, siblings in one folder. The body of this file
