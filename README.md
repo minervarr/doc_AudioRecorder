@@ -1,4 +1,4 @@
-Note: this repository is the documentation of Audio Recorder. The program is in src-audio-recorder, the tests in test-audio-recorder (siblings).
+Note: this repository is the documentation of Audio Recorder. The program is in src_AudioRecorder, the tests in test_AudioRecorder (siblings).
 
 <img width="1440" height="3088" alt="Screenshot_20260518_144840_Audio Recorder" src="https://github.com/user-attachments/assets/5089ca46-e217-4571-8cdd-8c7cc7a2f477" />
 <img width="1440" height="3088" alt="Screenshot_20260518_144830_Audio Recorder" src="https://github.com/user-attachments/assets/3a516536-dbb9-47de-b0b2-b0724e7fc4ee" />

@@ -5,19 +5,19 @@ below still uses the OLD paths of the monolith `audio_recorder`; translate them 
 
 | Old path (monolith)                          | New location |
 |----------------------------------------------|--------------|
-| `CMakeLists.txt`, `core/`, `gui/`, `platform/`, `app/`, `cmake/`, `gradle*`, `settings.gradle`, `build.gradle`, `packaging/`, `scripts/`, `tools/` (session_align, multi_capture), `keystore.properties.example` | `src-audio-recorder/` (same relative paths) |
-| `audioengine/` (submodule `audio_engine`)    | `src-audio-recorder/audioengine/` (same path), now a submodule of `https://github.com/minervarr/src-audio-engine` |
-| `framework/`, shared libraries `../Vk_Canvas_Lb_LAW`, `../vulkan_font_engine`, `../vk_compute` | siblings `../src-vulkan-canvas-engine`, `../src-vulkan-font-engine`, `../src-vulkan-compute-engine` (CMake variables `VK_CANVAS_DIR`, `FONT_ENGINE_DIR`, `VKC_DIR` still override) |
-| `tests/` (flac_roundtrip_test, align_test, multi_test, multi_session_test) | `test-audio-recorder/tests/` |
-| `CMakeLists.txt` test block (Debug only)     | `test-audio-recorder/CMakeLists.txt` (builds everything and registers the 4 tests) |
-| `docs/*.tex`, `docs/manual/`                 | `doc-audio-recorder/` (`audit.tex`, `roadmap.tex`, `manual/`) |
-| `README.md`, `CLAUDE.md`                     | `doc-audio-recorder/` |
-| `.github/workflows/ci.yml`                   | `doc-audio-recorder/ci_original/ci.yml` (historical; needs rewriting for three repos) |
-| `scripts/linux/build.sh --test`              | removed; use `ctest` from `test-audio-recorder` |
-| engine tests (dsp_null_test, ..., audio_lean_proofs) that the monolith ran through the engine | `test-audio-engine` |
+| `CMakeLists.txt`, `core/`, `gui/`, `platform/`, `app/`, `cmake/`, `gradle*`, `settings.gradle`, `build.gradle`, `packaging/`, `scripts/`, `tools/` (session_align, multi_capture), `keystore.properties.example` | `src_AudioRecorder/` (same relative paths) |
+| `audioengine/` (submodule `audio_engine`)    | `src_AudioRecorder/audioengine/` (same path), now a submodule of `https://github.com/minervarr/src_AudioEngine` |
+| `framework/`, shared libraries `../Vk_Canvas_Lb_LAW`, `../vulkan_font_engine`, `../vk_compute` | siblings `../src_VkCanvasLbLaw`, `../src_VulkanFontEngine`, `../src_VkCompute` (CMake variables `VK_CANVAS_DIR`, `FONT_ENGINE_DIR`, `VKC_DIR` still override) |
+| `tests/` (flac_roundtrip_test, align_test, multi_test, multi_session_test) | `test_AudioRecorder/tests/` |
+| `CMakeLists.txt` test block (Debug only)     | `test_AudioRecorder/CMakeLists.txt` (builds everything and registers the 4 tests) |
+| `docs/*.tex`, `docs/manual/`                 | `doc_AudioRecorder/` (`audit.tex`, `roadmap.tex`, `manual/`) |
+| `README.md`, `CLAUDE.md`                     | `doc_AudioRecorder/` |
+| `.github/workflows/ci.yml`                   | `doc_AudioRecorder/ci_original/ci.yml` (historical; needs rewriting for three repos) |
+| `scripts/linux/build.sh --test`              | removed; use `ctest` from `test_AudioRecorder` |
+| engine tests (dsp_null_test, ..., audio_lean_proofs) that the monolith ran through the engine | `test_AudioEngine` |
 
-Build and test: `cmake -S test-audio-recorder -B build -G Ninja && cmake --build build && ctest --test-dir build`
-(after `git -C src-audio-recorder submodule update --init --recursive`).
+Build and test: `cmake -S test_AudioRecorder -B build -G Ninja && cmake --build build && ctest --test-dir build`
+(after `git -C src_AudioRecorder submodule update --init --recursive`).
 
 ---
 
