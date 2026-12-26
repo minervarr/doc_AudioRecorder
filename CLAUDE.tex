@@ -1,0 +1,246 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{color}
+\usepackage{fancyvrb}
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
+% Add ',fontsize=\small' for more characters per line
+\newenvironment{Shaded}{}{}
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.49,0.56,0.16}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\BuiltInTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{#1}}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textit{#1}}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.53,0.00,0.00}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.56,0.13,0.00}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.73,0.13,0.13}{\textit{#1}}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\ExtensionTok}[1]{#1}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.02,0.16,0.49}{#1}}
+\newcommand{\ImportTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{\textbf{#1}}}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{#1}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.40,0.40,0.40}{#1}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.74,0.48,0.00}{#1}}
+\newcommand{\RegionMarkerTok}[1]{#1}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.73,0.40,0.53}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.10,0.09,0.49}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\usepackage{longtable,booktabs,array}
+\usepackage{caption}
+\captionsetup[table]{skip=6pt}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{CURRENT LAYOUT (2026-12-26, supersedes the table below where they differ)}\label{current-layout-2026-12-26-supersedes-the-table-below-where-they-differ}
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{src\_AudioRecorder} = ESSENTIAL code only (see its \texttt{ESSENCE.tex}): \texttt{src/} (was \texttt{core/}: session, multi, align), \texttt{gui/} (shared view, plat seam, \texttt{ui\_min\_text\_size.gen.h}), \texttt{assets/fonts/cmu\_serif\_roman.ttf}, \texttt{cmake/RecorderSlangc.cmake}, submodule \texttt{src\_AudioEngine} (was \texttt{audioengine}). It builds \texttt{recorder\_core} standalone; \texttt{recorder\_gui} appears when a platform repo sets \texttt{RECORDER\_GUI\_LINK\_LIBS}.
+\item
+  \texttt{src\_linux\_AudioRecorder} and \texttt{src\_android\_AudioRecorder} are platform repos that CONTAIN \texttt{src\_AudioRecorder} as a submodule (inverted from before; \texttt{platform/android} and \texttt{platform/linux} no longer exist). Linux: \texttt{CMakeLists.txt}, \texttt{scripts/build.sh}, \texttt{bridge.cc}, \texttt{linux\_main.cc}, \texttt{glue/} (Wayland working copy). Android: Gradle project (\texttt{app/}, \texttt{build.gradle}, \texttt{gradlew}...), NDK \texttt{app/src/main/cpp/}, \texttt{bridge.cc}, \texttt{android\_main.cc}, \texttt{glue/} (Android working copy), \texttt{RecorderService.java}.
+\item
+  \texttt{test\_AudioRecorder}: tests, \texttt{tools/} and \texttt{packaging/arch} (PKGBUILD now builds from \texttt{src\_linux\_AudioRecorder}), udev rule.
+\item
+  Variables for consumers (Clipforge): \texttt{RECORDER\_FONT\_FILE}, \texttt{RECORDER\_MIN\_TEXT\_SIZE\_HEADER}, \texttt{RECORDER\_SLANGC\_CMAKE}.
+\item
+  Linux app: \texttt{git\ clone\ -\/-recurse-submodules\ src\_linux\_AudioRecorder}, then \texttt{scripts/build.sh} (the canvas \texttt{src\_VkCanvasLbLaw} with nested \texttt{src\_VulkanFontEngine} is a submodule of the platform repo).
+\end{itemize}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\section{SPLIT LAYOUT (read first)}\label{split-layout-read-first}
+
+This project was split into three independent repositories, siblings in one folder. The body of this file
+below still uses the OLD paths of the monolith \texttt{audio\_recorder}; translate them with this table.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Old path (monolith) & New location \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{CMakeLists.txt}, \texttt{core/}, \texttt{gui/}, \texttt{platform/}, \texttt{app/}, \texttt{cmake/}, \texttt{gradle*}, \texttt{settings.gradle}, \texttt{build.gradle}, \texttt{packaging/}, \texttt{scripts/}, \texttt{tools/} (session\_align, multi\_capture), \texttt{keystore.properties.example} & \texttt{src\_AudioRecorder/} (same relative paths) \\
+\texttt{audioengine/} (submodule \texttt{audio\_engine}) & \texttt{src\_AudioRecorder/audioengine/} (same path), now a submodule of \texttt{https://github.com/minervarr/src\_AudioEngine} \\
+\texttt{framework/}, shared libraries \texttt{../Vk\_Canvas\_Lb\_LAW}, \texttt{../vulkan\_font\_engine}, \texttt{../vk\_compute} & submodule \texttt{src\_VkCanvasLbLaw} (nested \texttt{src\_VulkanFontEngine}) of each platform repo (CMake variables \texttt{VK\_CANVAS\_DIR}, \texttt{FONT\_ENGINE\_DIR} still override) \\
+\texttt{tests/} (flac\_roundtrip\_test, align\_test, multi\_test, multi\_session\_test) & \texttt{test\_AudioRecorder/tests/} \\
+\texttt{CMakeLists.txt} test block (Debug only) & \texttt{test\_AudioRecorder/CMakeLists.txt} (builds everything and registers the 4 tests) \\
+\texttt{docs/*.tex}, \texttt{docs/manual/} & \texttt{doc\_AudioRecorder/} (\texttt{audit.tex}, \texttt{roadmap.tex}, \texttt{manual/}) \\
+\texttt{README.md}, \texttt{CLAUDE.md} & \texttt{doc\_AudioRecorder/} \\
+\texttt{.github/workflows/ci.yml} & \texttt{doc\_AudioRecorder/ci\_original/ci.yml} (historical; needs rewriting for three repos) \\
+\texttt{scripts/linux/build.sh\ -\/-test} & removed; use \texttt{ctest} from \texttt{test\_AudioRecorder} \\
+engine tests (dsp\_null\_test, ..., audio\_lean\_proofs) that the monolith ran through the engine & \texttt{test\_AudioEngine} \\
+\end{longtable}
+}
+
+Build and test: \texttt{cmake\ -S\ test\_AudioRecorder\ -B\ build\ -G\ Ninja\ \&\&\ cmake\ -\/-build\ build\ \&\&\ ctest\ -\/-test-dir\ build}
+(after \texttt{git\ -C\ src\_AudioRecorder\ submodule\ update\ -\/-init\ -\/-recursive}).
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\section{CLAUDE.md}\label{claudemd}
+
+Entry brief for any Claude Code session at this project root. Read it first, then \texttt{docs/audit.tex} (findings and the phased roadmap) and \texttt{docs/roadmap.tex}.
+
+\subsection{Project goal}\label{project-goal}
+
+\textbf{Audio Recorder} records from \textbf{USB Audio Class input devices} (USB audio interfaces, microphones, ADCs) on \textbf{Android and Linux}, straight over USB through libusb. It bypasses \texttt{MediaRecorder}, \texttt{AudioRecord}, ALSA mixing and PipeWire. Target: an audiophile who wants the highest format each interface offers, written without conversion, from one or several interfaces at once.
+
+Sibling project: \textbf{Matrix Player} at \texttt{/home/nerio/code/minervarr/Matrix\_Player}. It is the reference for the Linux build script, Arch packaging, udev rule, Gradle/NDK layout and engine integration. Do not copy its committed keystore or plaintext passwords.
+
+\subsection{Current state}\label{current-state}
+
+\begin{itemize}
+\tightlist
+\item
+  C++ audio engine submodule \texttt{audioengine/} (repo \texttt{minervarr/audio\_engine}). Zero Java in it. Not a Gradle module.
+\item
+  Recording is \textbf{FLAC} (16/24/32-bit, bit depth taken from the device). There is no WAV writer. Playback opens WAV and FLAC.
+\item
+  \texttt{core/session.\{cc,hh\}} is the process-wide audio session: capture, monitor, FLAC writing, playback. It is currently \textbf{single-device} (one USB driver, one recorder thread).
+\item
+  \texttt{gui/} is the screen (\texttt{recorder\_view.cc}) drawn with \texttt{framework/vk\_canvas} (its \texttt{app\_shell/} directory is the shell; the archived App\_shell repo is gone) and \texttt{framework/vulkan\_font\_engine}; text is Sharp (\texttt{RasterFont}) and frames are drawn on demand (\texttt{FrameScheduler}). \texttt{gui/plat.hh} is the platform seam: USB devices, permissions, where recordings go, non-USB inputs.
+\item
+  \texttt{platform/android/bridge.cc} implements the seam over JNI. The manifest activity is \texttt{android.app.NativeActivity}. The only project Java is \texttt{app/src/main/java/.../service/RecorderService.java} (USB connection and permission, microphone foreground notification, MediaStore insert).
+\item
+  \textbf{Linux} (\texttt{platform/linux/}, root \texttt{CMakeLists.txt}): builds, starts and draws on Wayland. Direct USB opens by bus/address, so identical interfaces are told apart. \texttt{scripts/linux/build.sh}, a udev rule (\texttt{scripts/linux/70-audio-recorder-usb.rules}) and Arch packaging (\texttt{packaging/arch/}) exist. \textbf{Not yet verified on hardware}: the udev rule is not installed on the dev machine, so no real capture has run on Linux,. \texttt{makepkg} was run and produced a package (contents checked, not installed).
+\item
+  \textbf{Multi-device}: \texttt{core/multi.\{hh,cc\}} records every attached interface at once, one FLAC per device (split at 8 channels), each tagged with device, channel labels, start/end time on a shared monotonic clock, measured drift, and loss counters. The UI has a "Record all interfaces" row when two or more are present. Only the hardware-free parts are tested.
+\item
+  \textbf{Playing a multi-interface session in sync}: run \texttt{build/linux/session\_align\ OUT\_DIR\ \textless{}the\ session\textquotesingle{}s\ .flac\ files\textgreater{}}. It writes copies with leading silence so every file starts at the same instant; samples are untouched. Remaining clock drift is reported in ms per hour.
+\item
+  \textbf{Capture loss} is counted in the engine (\texttt{UsbAudioDriver::captureStats()}) and shown on screen. A file is bit-exact only when \texttt{LOST\_BYTES} and \texttt{BAD\_PACKETS} are both 0.
+\item
+  Not in the native path: DfNet and parametric EQ. Those preferences are saved but do not change the signal.
+\end{itemize}
+
+Remaining gaps are in \texttt{docs/audit.tex}: no capture gain/mute or input selection, UAC2 rate ranges expanded only to standard rates, clock validity only logged, USB bandwidth is not pre-checked, \texttt{session\_align} applies the start offset only (no drift correction, which would need resampling), no Android CI.
+
+\subsection{Build}\label{build}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{git}\NormalTok{ submodule update }\AttributeTok{{-}{-}init} \AttributeTok{{-}{-}recursive}
+\VariableTok{ANDROID\_HOME}\OperatorTok{=}\VariableTok{$HOME}\NormalTok{/Android/Sdk }\FunctionTok{sh}\NormalTok{ gradlew assembleDebug }\AttributeTok{{-}{-}no{-}daemon}   \CommentTok{\# APKs: app/build/outputs/apk/debug/}
+\end{Highlighting}
+\end{Shaded}
+
+The Gradle wrapper has no exec bit, so run it with \texttt{sh}. NDK 29.0.14206865, CMake 3.22.1 (from the SDK), \texttt{slangc} for shaders (found via \texttt{PATH}, \texttt{/opt/shader-slang*}, or \texttt{-DVCE\_SLANGC}). ABI splits: arm64-v8a, x86\_64.
+
+Release signing reads \texttt{keystore.properties} (copy \texttt{keystore.properties.example}; never commit it). Without it the release APK is unsigned.
+
+\subsection{Layout}\label{layout}
+
+\begin{verbatim}
+audio_recorder/
+├── core/                 session.{cc,hh}: capture, monitor, FLAC, playback (no OS headers beyond libs)
+├── gui/                  recorder_view.cc, plat.hh (platform seam), recorder_ctl.hh
+├── platform/android/     bridge.cc, android_main.cc, ui_min_text_size.gen.h
+├── app/                  Gradle app, src/main/cpp/CMakeLists.txt, RecorderService.java, manifest
+├── audioengine/          submodule: audio_engine (libusb UAC1/2 capture, FLAC, AAudio, ALSA, JACK)
+├── framework/            submodules: vk_canvas (contains app_shell/), vulkan_font_engine
+└── docs/                 audit.tex, roadmap.tex
+\end{verbatim}
+
+\subsection{Conventions}\label{conventions}
+
+\begin{itemize}
+\tightlist
+\item
+  C++ for audio and UI, Java only where Android demands it (USB permission, foreground service, MediaStore). No Kotlin, no Compose, no view binding.
+\item
+  \texttt{core/} and \texttt{gui/} include no JNI, NDK, ALSA or JACK headers. Platform differences go through \texttt{gui/plat.hh}.
+\item
+  No third-party audio, networking or image libraries beyond the submodules.
+\item
+  Dark/green palette, CMU Serif.
+\item
+  Documentation is written as \texttt{.tex} files (rendering not required).
+\item
+  Git: always use \texttt{git\_wrapper} (\texttt{commit}, \texttt{push}, \texttt{save}), never plain \texttt{git\ commit} or \texttt{git\ push}. Commit engine changes in the \texttt{audioengine} submodule first; \texttt{git\_wrapper\ push} pushes submodules before the parent. No Co-Authored-By trailer.
+\item
+  Do not state a recording is bit-perfect unless the capture path reports zero loss.
+\end{itemize}
+
+\subsection{Permissions (manifest)}\label{permissions-manifest}
+
+\texttt{RECORD\_AUDIO}, \texttt{POST\_NOTIFICATIONS}, \texttt{READ\_MEDIA\_AUDIO}, \texttt{READ\_EXTERNAL\_STORAGE} (max SDK 32), \texttt{WRITE\_EXTERNAL\_STORAGE} (max SDK 28), \texttt{FOREGROUND\_SERVICE}, \texttt{FOREGROUND\_SERVICE\_MICROPHONE}, \texttt{uses-feature\ usb.host} and \texttt{microphone} (both optional).
+
+\end{document}
